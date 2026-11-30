@@ -3,19 +3,10 @@ import postgres from "postgres";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { drizzle } from "drizzle-orm/postgres-js";
 
-process.loadEnvFile();
-
-function envOrThrow(key: string) {
-  const value = process.env[key];
-  if (!value) {
-    throw new Error(`Missing required environment variable: ${key}`);
-  }
-  return value;
-}
-
 type APIConfig = {
   fileserverHits: number;
   port: number;
+  platform: string;
 };
 
 type DBConfig = {
@@ -28,13 +19,24 @@ type Config = {
   db: DBConfig;
 };
 
-const api: APIConfig = {
-  fileserverHits: 0,
-  port: parseInt(envOrThrow("PORT")),
-};
+process.loadEnvFile();
+
+function envOrThrow(key: string) {
+  const value = process.env[key];
+  if (!value) {
+    throw new Error(`Missing required environment variable: ${key}`);
+  }
+  return value;
+}
 
 const migrationConfig: MigrationConfig = {
   migrationsFolder: "./src/db/migrations",
+};
+
+const api: APIConfig = {
+  fileserverHits: 0,
+  port: parseInt(envOrThrow("PORT")),
+  platform: envOrThrow("PLATFORM"),
 };
 
 const db: DBConfig = {
@@ -46,6 +48,3 @@ export const config: Config = {
   api,
   db,
 };
-
-const migrationClient = postgres(config.db.url, { max: 1 });
-await migrate(drizzle(migrationClient), config.db.migrationConfig);
