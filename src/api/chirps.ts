@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import { respondWithJSON } from "./json.js";
 import { BadRequestError } from "./error.js";
 
-import { createChirp } from "../db/queries/chirps.js";
+import { createChirp, retrieveChirps } from "../db/queries/chirps.js";
 
 export async function handlerCreateChirp(req: Request, res: Response) {
   type parameters = {
@@ -30,4 +30,10 @@ export async function handlerCreateChirp(req: Request, res: Response) {
   });
 
   respondWithJSON(res, 201, chirp);
+}
+
+export async function handlerRetrieveChirps(req: Request, res: Response) {
+  const chirps = await retrieveChirps();
+
+  respondWithJSON(res, 200, chirps);
 }

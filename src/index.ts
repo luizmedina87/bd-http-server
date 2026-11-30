@@ -12,8 +12,9 @@ import {
 import { handlerReadiness } from "./api/readiness.js";
 import { handlerMetrics } from "./api/metrics.js";
 import { handlerReset } from "./api/reset.js";
-import { handlerCreateChirp } from "./api/chirps.js";
 import { handlerCreateUser } from "./api/user.js";
+import { handlerCreateChirp } from "./api/chirps.js";
+import { handlerRetrieveChirps } from "./api/chirps.js";
 
 const migrationClient = postgres(config.db.url, { max: 1 });
 await migrate(drizzle(migrationClient), config.db.migrationConfig);
@@ -26,9 +27,10 @@ app.use(express.json());
 
 app.use("/app", middlewareMetricsInc, express.static("src/app"));
 
-app.get("/api/healthz", handlerReadiness);
 app.get("/admin/metrics", handlerMetrics);
 app.post("/admin/reset", handlerReset);
+app.get("/api/healthz", handlerReadiness);
+app.get("/api/chirps", handlerRetrieveChirps);
 app.post("/api/chirps", handlerCreateChirp);
 app.post("/api/users", handlerCreateUser);
 
