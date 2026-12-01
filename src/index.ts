@@ -13,7 +13,7 @@ import { handlerReadiness } from "./api/readiness.js";
 import { handlerMetrics } from "./api/metrics.js";
 import { handlerReset } from "./api/reset.js";
 import { handlerCreateUser } from "./api/user.js";
-import { handlerCreateChirp } from "./api/chirps.js";
+import { handlerCreateChirp, handlerRetrieveAllChirps } from "./api/chirps.js";
 import { handlerRetrieveChirps } from "./api/chirps.js";
 
 const migrationClient = postgres(config.db.url, { max: 1 });
@@ -30,7 +30,8 @@ app.use("/app", middlewareMetricsInc, express.static("src/app"));
 app.get("/admin/metrics", handlerMetrics);
 app.post("/admin/reset", handlerReset);
 app.get("/api/healthz", handlerReadiness);
-app.get("/api/chirps", handlerRetrieveChirps);
+app.get("/api/chirps", handlerRetrieveAllChirps);
+app.get("/api/chirps/:chirpId", handlerRetrieveChirps);
 app.post("/api/chirps", handlerCreateChirp);
 app.post("/api/users", handlerCreateUser);
 

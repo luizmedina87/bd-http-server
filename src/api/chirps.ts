@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
-import { respondWithJSON } from "./json.js";
+import { respondWithError, respondWithJSON } from "./json.js";
 import { BadRequestError } from "./error.js";
 
-import { createChirp, retrieveChirps } from "../db/queries/chirps.js";
+import { createChirp, retrieveChirps, retrieveAllChirps } from "../db/queries/chirps.js";
 
 export async function handlerCreateChirp(req: Request, res: Response) {
   type parameters = {
@@ -32,8 +32,22 @@ export async function handlerCreateChirp(req: Request, res: Response) {
   respondWithJSON(res, 201, chirp);
 }
 
-export async function handlerRetrieveChirps(req: Request, res: Response) {
-  const chirps = await retrieveChirps();
+export async function handlerRetrieveAllChirps(_req: Request, res: Response) {
+  const chirps = await retrieveAllChirps();
+  respondWithJSON(res, 200, chirps);
+}
 
+export async function handlerRetrieveChirps(req: Request, res: Response) {
+  const chirpId = req.params.chirpId;
+
+  if (typeof chirpId !== "string") {
+    throw new BadRequestError("Invalid chirp ID");
+  }
+
+  const chirps = await retrieveChirps(chirpId);
+
+  if (!chirps) {
+    respondWithError(res, 404, `Chirp with chirpId: ${chirpId} not found`);
+  }
   respondWithJSON(res, 200, chirps);
 }

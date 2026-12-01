@@ -11,10 +11,11 @@ export async function createChirp(chirp: NewChirp) {
   return result;
 }
 
-export async function retrieveChirps() {
-  const result = await db
-    .select()
-    .from(chirps)
-    .orderBy(asc(chirps.createdAt));
+export async function retrieveAllChirps() {
+  return await db.select().from(chirps).orderBy(asc(chirps.createdAt));
+}
+
+export async function retrieveChirps(id: string) {
+  const [result] = await db.select().from(chirps).where(eq(chirps.id, id));
   return result;
 }
