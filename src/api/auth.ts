@@ -1,4 +1,10 @@
 import { hash, verify } from "argon2";
+import jwt from "jsonwebtoken";
+import type { JwtPayload } from "jsonwebtoken";
+
+import { UserNotAuthenticatedError } from "./error.js";
+
+const TOKEN_ISSUER = "chirpy";
 
 export async function hashPassword(password: string): Promise<string> {
   try {
@@ -17,4 +23,43 @@ export async function checkPasswordHash(
   } catch (err) {
     throw new Error(`Something went wrong: ${err}`);
   }
+}
+
+type TokenPayload = Pick<JwtPayload, "iss" | "sub" | "iat" | "exp">;
+
+export function makeJWT(
+  userID: string,
+  expiresIn: number,
+  secret: string,
+): string {
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const expiresAt = issuedAt + expiresIn;
+  const payload: TokenPayload = {
+    iss: TOKEN_ISSUER,
+    sub: userID,
+    iat: issuedAt,
+    exp: expiresAt,
+  };
+  const token = jwt.sign(payload, secret, { algorithm: "HS256" });
+
+  return token;
+}
+
+export function validateJWT(tokenString: string, secret: string) {
+  let decoded: TokenPayload;
+  try {
+    decoded = jwt.verify(tokenString, secret) as JwtPayload;
+  } catch (e) {
+    throw new UserNotAuthenticatedError("Invalid token");
+  }
+
+  if (decoded.iss !== TOKEN_ISSUER) {
+    throw new UserNotAuthenticatedError("Invalid issuer");
+  }
+
+  if (!decoded.sub) {
+    throw new UserNotAuthenticatedError("No user ID in token");
+  }
+
+  return decoded.sub;
 }
