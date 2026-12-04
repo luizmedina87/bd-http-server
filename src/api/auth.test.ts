@@ -4,6 +4,7 @@ import {
   hashPassword,
   makeJWT,
   validateJWT,
+  extractBearerToken,
 } from "./auth.js";
 
 describe("Password Hashing", () => {
@@ -55,5 +56,25 @@ describe("JWT", () => {
     const token = makeJWT(userID, expiresIn, testSecret);
     await new Promise((resolve) => setTimeout(resolve, (expiresIn + 1) * 1000));
     expect(() => validateJWT(token, testSecret)).toThrow();
+  });
+});
+
+describe("Bearer token extraction", () => {
+  it("should reject undefined arguments", () => {
+    const authorization = undefined;
+    const undefinedCall = () => extractBearerToken(authorization);
+    expect(undefinedCall).toThrow();
+  });
+
+  it("should reject blank arguments", () => {
+    const authorization = "";
+    const blackCall = () => extractBearerToken(authorization);
+    expect(blackCall).toThrow();
+  });
+
+  it("should contain the token", () => {
+    const authorization = "  Bearer TOKEN_STRING  ";
+    const token = extractBearerToken(authorization);
+    expect(token).toBe("TOKEN_STRING");
   });
 });

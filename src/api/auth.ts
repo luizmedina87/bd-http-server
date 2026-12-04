@@ -2,7 +2,7 @@ import { hash, verify } from "argon2";
 import jwt from "jsonwebtoken";
 import type { JwtPayload } from "jsonwebtoken";
 
-import { UserNotAuthenticatedError } from "./error.js";
+import { BadRequestError, UserNotAuthenticatedError } from "./error.js";
 
 const TOKEN_ISSUER = "chirpy";
 
@@ -62,4 +62,24 @@ export function validateJWT(tokenString: string, secret: string) {
   }
 
   return decoded.sub;
+}
+
+export function extractBearerToken(authorization: string | undefined): string {
+  if (!authorization) {
+    throw new BadRequestError("Missing authorization token");
+  }
+
+  const trimmedAuth = authorization.trim();
+
+  if (trimmedAuth.length === 0) {
+    throw new BadRequestError("Missing authorization token");
+  }
+
+  const parsedAuth = trimmedAuth.split(" ");
+
+  if (parsedAuth.length !== 2 || parsedAuth[0] !== "Bearer") {
+    throw new BadRequestError("Invalid authorization request format");
+  }
+
+  return parsedAuth[1];
 }
