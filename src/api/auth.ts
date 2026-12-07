@@ -1,94 +1,51 @@
-import { hash, verify } from "argon2";
-import jwt from "jsonwebtoken";
-import type { JwtPayload } from "jsonwebtoken";
-import type { Request } from "express";
+import { BadRequestError } from "./error.js";
+import type { Request, Response } from "express";
 
-import { BadRequestError, UserNotAuthenticatedError } from "./error.js";
+import { respondWithError, respondWithJSON } from "./json.js";
+import { retrieveUser } from "../db/queries/users.js";
+import { checkPasswordHash, makeJWT } from "../auth.js";
+import { config } from "../config.js";
 
-const TOKEN_ISSUER = "chirpy";
-
-export async function hashPassword(password: string): Promise<string> {
-  try {
-    return await hash(password);
-  } catch (err) {
-    throw new Error(`Something went wrong: ${err}`);
-  }
-}
-
-export async function checkPasswordHash(
-  password: string,
-  hash: string,
-): Promise<boolean> {
-  try {
-    return await verify(hash, password);
-  } catch (err) {
-    throw new Error(`Something went wrong: ${err}`);
-  }
-}
-
-type TokenPayload = Pick<JwtPayload, "iss" | "sub" | "iat" | "exp">;
-
-export function makeJWT(
-  userID: string,
-  expiresIn: number,
-  secret: string,
-): string {
-  const issuedAt = Math.floor(Date.now() / 1000);
-  const expiresAt = issuedAt + expiresIn;
-  const payload: TokenPayload = {
-    iss: TOKEN_ISSUER,
-    sub: userID,
-    iat: issuedAt,
-    exp: expiresAt,
+export async function handlerLogin(req: Request, res: Response) {
+  type parameters = {
+    email: string;
+    password: string;
+    expiresInSeconds?: number;
   };
-  const token = jwt.sign(payload, secret, { algorithm: "HS256" });
 
-  return token;
-}
+  const params: parameters = req.body;
+  const { email, password } = params;
 
-export function validateJWT(tokenString: string, secret: string) {
-  let decoded: TokenPayload;
-  try {
-    decoded = jwt.verify(tokenString, secret) as JwtPayload;
-  } catch (e) {
-    throw new UserNotAuthenticatedError("Invalid token");
+  if (!email || !password) {
+    throw new BadRequestError("Invalid JSON body: missing required fields.");
   }
 
-  if (decoded.iss !== TOKEN_ISSUER) {
-    throw new UserNotAuthenticatedError("Invalid issuer");
+  const user = await retrieveUser(email);
+
+  if (!user) {
+    respondWithError(res, 404, `User ${email} not found`);
   }
 
-  if (!decoded.sub) {
-    throw new UserNotAuthenticatedError("No user ID in token");
+  const passwordCheck = await checkPasswordHash(password, user.hashedPassword);
+
+  if (passwordCheck) {
+    const defaultExpiration = 3600;
+    let expiresIn = params?.expiresInSeconds;
+
+    if (!expiresIn || expiresIn > defaultExpiration) {
+      expiresIn = defaultExpiration;
+    }
+
+    const jwt = makeJWT(user.id, expiresIn, config.jwt.secret);
+
+    respondWithJSON(res, 200, {
+      id: user.id,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+      email: user.email,
+      token: jwt,
+    });
+  } else {
+    respondWithError(res, 401, "Invalid password");
   }
-
-  return decoded.sub;
-}
-
-export function extractBearerToken(authorization: string | undefined): string {
-  if (!authorization) {
-    throw new BadRequestError("Missing authorization token");
-  }
-
-  const trimmedAuth = authorization.trim();
-
-  if (trimmedAuth.length === 0) {
-    throw new BadRequestError("Missing authorization token");
-  }
-
-  const parsedAuth = trimmedAuth.split(" ");
-
-  if (parsedAuth.length !== 2 || parsedAuth[0] !== "Bearer") {
-    throw new BadRequestError("Invalid authorization request format");
-  }
-
-  return parsedAuth[1];
-}
-
-export function getBearerToken(req: Request): string {
-  const authorization = req.get("Authorization");
-  if (!authorization) {
-    throw new BadRequestError("Missing authorization token");
-  }
-  return extractBearerToken(authorization);
 }

@@ -7,7 +7,7 @@ import {
   retrieveChirps,
   retrieveAllChirps,
 } from "../db/queries/chirps.js";
-import { getBearerToken, validateJWT } from "./auth.js";
+import { getBearerToken, validateJWT } from "../auth.js";
 import { config } from "../config.js";
 
 export async function handlerCreateChirp(req: Request, res: Response) {
