@@ -2,7 +2,13 @@ import type { Request, Response } from "express";
 import { respondWithError, respondWithJSON } from "./json.js";
 import { BadRequestError } from "./error.js";
 
-import { createChirp, retrieveChirps, retrieveAllChirps } from "../db/queries/chirps.js";
+import {
+  createChirp,
+  retrieveChirps,
+  retrieveAllChirps,
+} from "../db/queries/chirps.js";
+import { getBearerToken, validateJWT } from "./auth.js";
+import { config } from "../config.js";
 
 export async function handlerCreateChirp(req: Request, res: Response) {
   type parameters = {
@@ -11,6 +17,7 @@ export async function handlerCreateChirp(req: Request, res: Response) {
   };
 
   const params: parameters = req.body;
+  const jwt = getBearerToken(req);
 
   const maxChirpLenght = 140;
   if (params.body.length > maxChirpLenght) {
@@ -24,9 +31,11 @@ export async function handlerCreateChirp(req: Request, res: Response) {
     "****",
   );
 
+  const userId = validateJWT(jwt, config.jwt.secret);
+
   const chirp = await createChirp({
     body: cleanedBodyText,
-    userId: params.userId,
+    userId,
   });
 
   respondWithJSON(res, 201, chirp);

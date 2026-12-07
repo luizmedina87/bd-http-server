@@ -1,6 +1,7 @@
 import { hash, verify } from "argon2";
 import jwt from "jsonwebtoken";
 import type { JwtPayload } from "jsonwebtoken";
+import type { Request } from "express";
 
 import { BadRequestError, UserNotAuthenticatedError } from "./error.js";
 
@@ -82,4 +83,12 @@ export function extractBearerToken(authorization: string | undefined): string {
   }
 
   return parsedAuth[1];
+}
+
+export function getBearerToken(req: Request): string {
+  const authorization = req.get("Authorization");
+  if (!authorization) {
+    throw new BadRequestError("Missing authorization token");
+  }
+  return extractBearerToken(authorization);
 }

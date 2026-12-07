@@ -1,7 +1,5 @@
 import type { MigrationConfig } from "drizzle-orm/migrator";
-import postgres from "postgres";
-import { migrate } from "drizzle-orm/postgres-js/migrator";
-import { drizzle } from "drizzle-orm/postgres-js";
+import { env } from "process";
 
 type APIConfig = {
   fileserverHits: number;
@@ -14,9 +12,14 @@ type DBConfig = {
   migrationConfig: MigrationConfig;
 };
 
+type JWTConfig = {
+  secret: string;
+};
+
 type Config = {
   api: APIConfig;
   db: DBConfig;
+  jwt: JWTConfig;
 };
 
 process.loadEnvFile();
@@ -44,7 +47,12 @@ const db: DBConfig = {
   migrationConfig,
 };
 
+const jwt: JWTConfig = {
+  secret: envOrThrow("JWT_SECRET"),
+};
+
 export const config: Config = {
   api,
   db,
+  jwt,
 };
