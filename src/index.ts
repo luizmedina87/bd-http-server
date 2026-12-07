@@ -12,7 +12,8 @@ import {
 import { handlerReadiness } from "./api/readiness.js";
 import { handlerMetrics } from "./api/metrics.js";
 import { handlerReset } from "./api/reset.js";
-import { handlerCreateUser, handlerLogin } from "./api/user.js";
+import { handlerCreateUser } from "./api/user.js";
+import { handlerLogin } from "./api/auth.js";
 import { handlerCreateChirp, handlerRetrieveAllChirps } from "./api/chirps.js";
 import { handlerRetrieveChirps } from "./api/chirps.js";
 
