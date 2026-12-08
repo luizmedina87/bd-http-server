@@ -27,19 +27,19 @@ export async function handlerLogin(req: Request, res: Response) {
 
   const passwordCheck = await checkPasswordHash(password, user.hashedPassword);
 
-  if (passwordCheck) {
-    const jwt = makeJWT(user.id, config.jwt.defaultDuration, config.jwt.secret);
-    const refreshToken = await makeRefreshToken(user.id);
-
-    respondWithJSON(res, 200, {
-      id: user.id,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-      email: user.email,
-      token: jwt,
-      refreshToken: refreshToken.token,
-    });
-  } else {
+  if (!passwordCheck) {
     respondWithError(res, 401, "Invalid password");
   }
+
+  const accessToken = makeJWT(user.id, config.jwt.defaultDuration, config.jwt.secret);
+  const refreshToken = await makeRefreshToken(user.id);
+
+  respondWithJSON(res, 200, {
+    id: user.id,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+    email: user.email,
+    token: accessToken,
+    refreshToken: refreshToken.token,
+  });
 }
