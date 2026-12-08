@@ -1,9 +1,11 @@
+import { randomBytes } from "node:crypto";
 import { hash, verify } from "argon2";
 import jwt from "jsonwebtoken";
 import type { JwtPayload } from "jsonwebtoken";
 import type { Request } from "express";
 
 import { BadRequestError, UserNotAuthenticatedError } from "./api/error.js";
+import { createRefreshToken } from "./db/queries/refresh_token.js";
 
 const TOKEN_ISSUER = "chirpy";
 
@@ -91,4 +93,10 @@ export function getBearerToken(req: Request): string {
     throw new BadRequestError("Missing authorization token");
   }
   return extractBearerToken(authorization);
+}
+
+export async function makeRefreshToken(userId: string) {
+  const refreshToken = randomBytes(32).toString("hex");
+  const expiresInSeconds = 60 * 24 * 60 * 60;
+  return await createRefreshToken(userId, refreshToken, expiresInSeconds);
 }

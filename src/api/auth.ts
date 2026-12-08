@@ -3,14 +3,13 @@ import type { Request, Response } from "express";
 
 import { respondWithError, respondWithJSON } from "./json.js";
 import { retrieveUser } from "../db/queries/users.js";
-import { checkPasswordHash, makeJWT } from "../auth.js";
+import { checkPasswordHash, makeJWT, makeRefreshToken } from "../auth.js";
 import { config } from "../config.js";
 
 export async function handlerLogin(req: Request, res: Response) {
   type parameters = {
     email: string;
     password: string;
-    expiresInSeconds?: number;
   };
 
   const params: parameters = req.body;
@@ -29,14 +28,9 @@ export async function handlerLogin(req: Request, res: Response) {
   const passwordCheck = await checkPasswordHash(password, user.hashedPassword);
 
   if (passwordCheck) {
-    const defaultExpiration = 3600;
-    let expiresIn = params?.expiresInSeconds;
-
-    if (!expiresIn || expiresIn > defaultExpiration) {
-      expiresIn = defaultExpiration;
-    }
-
+    const expiresIn = 3600;
     const jwt = makeJWT(user.id, expiresIn, config.jwt.secret);
+    const refreshToken = await makeRefreshToken(user.id);
 
     respondWithJSON(res, 200, {
       id: user.id,
@@ -44,6 +38,7 @@ export async function handlerLogin(req: Request, res: Response) {
       updatedAt: user.updatedAt,
       email: user.email,
       token: jwt,
+      refreshToken: refreshToken.token,
     });
   } else {
     respondWithError(res, 401, "Invalid password");
