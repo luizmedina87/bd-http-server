@@ -1,21 +1,19 @@
 import { db } from "../index.js";
 import { NewRefreshToken, refreshTokens } from "../schema.js";
+import { config } from "../../config.js";
 
-export async function createRefreshToken(
-  userId: string,
-  refreshToken: string,
-  expiresInSeconds: number,
-) {
-  const expiresAt = new Date(Date.now() + expiresInSeconds * 1000);
-  const [result] = await db
+export async function saveRefreshToken(userId: string, refreshToken: string) {
+  const expiresAt = new Date(Date.now() + config.jwt.refreshDuration);
+
+  const rows = await db
     .insert(refreshTokens)
     .values({
       token: refreshToken,
       userId: userId,
       expiresAt: expiresAt,
+      revokedAt: null,
     } satisfies NewRefreshToken)
-    .onConflictDoNothing()
     .returning();
 
-  return result;
+  return rows.length > 0;
 }

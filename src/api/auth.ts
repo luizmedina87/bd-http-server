@@ -1,10 +1,17 @@
-import { BadRequestError } from "./error.js";
+import { BadRequestError, UserNotAuthenticatedError } from "./error.js";
 import type { Request, Response } from "express";
 
-import { respondWithError, respondWithJSON } from "./json.js";
+import { respondWithJSON } from "./json.js";
 import { retrieveUser } from "../db/queries/users.js";
 import { checkPasswordHash, makeJWT, makeRefreshToken } from "../auth.js";
 import { config } from "../config.js";
+import { saveRefreshToken } from "../db/queries/refresh.js";
+import { UserResponse } from "./user.js";
+
+type LoginResponse = UserResponse & {
+  token: string;
+  refreshToken: string;
+};
 
 export async function handlerLogin(req: Request, res: Response) {
   type parameters = {
@@ -22,17 +29,26 @@ export async function handlerLogin(req: Request, res: Response) {
   const user = await retrieveUser(email);
 
   if (!user) {
-    respondWithError(res, 404, `User ${email} not found`);
+    throw new UserNotAuthenticatedError("incorrect email or password");
   }
 
-  const passwordCheck = await checkPasswordHash(password, user.hashedPassword);
+  const passwordMatch = await checkPasswordHash(password, user.hashedPassword);
 
-  if (!passwordCheck) {
-    respondWithError(res, 401, "Invalid password");
+  if (!passwordMatch) {
+    throw new UserNotAuthenticatedError("incorrect email or password");
   }
 
-  const accessToken = makeJWT(user.id, config.jwt.defaultDuration, config.jwt.secret);
-  const refreshToken = await makeRefreshToken(user.id);
+  const accessToken = makeJWT(
+    user.id,
+    config.jwt.defaultDuration,
+    config.jwt.secret,
+  );
+  const refreshToken = await makeRefreshToken();
+
+  const saved = await saveRefreshToken(user.id, refreshToken);
+  if (!saved) {
+    throw new UserNotAuthenticatedError("could not save refresh token");
+  }
 
   respondWithJSON(res, 200, {
     id: user.id,
@@ -40,6 +56,6 @@ export async function handlerLogin(req: Request, res: Response) {
     updatedAt: user.updatedAt,
     email: user.email,
     token: accessToken,
-    refreshToken: refreshToken.token,
-  });
+    refreshToken: refreshToken,
+  } satisfies LoginResponse);
 }

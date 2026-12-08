@@ -5,8 +5,6 @@ import type { JwtPayload } from "jsonwebtoken";
 import type { Request } from "express";
 
 import { BadRequestError, UserNotAuthenticatedError } from "./api/error.js";
-import { createRefreshToken } from "./db/queries/refresh.js";
-import { config } from "./config.js";
 
 const TOKEN_ISSUER = "chirpy";
 
@@ -96,8 +94,6 @@ export function getBearerToken(req: Request): string {
   return extractBearerToken(authorization);
 }
 
-export async function makeRefreshToken(userId: string) {
-  const refreshToken = randomBytes(32).toString("hex");
-  const expiresInSeconds = config.jwt.refreshDuration;
-  return await createRefreshToken(userId, refreshToken, expiresInSeconds);
+export async function makeRefreshToken() {
+  return randomBytes(32).toString("hex");
 }
