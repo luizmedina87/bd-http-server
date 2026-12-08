@@ -1,5 +1,6 @@
 import type { MigrationConfig } from "drizzle-orm/migrator";
 import { env } from "process";
+import { chirps } from "./db/schema.js";
 
 type APIConfig = {
   fileserverHits: number;
@@ -13,7 +14,10 @@ type DBConfig = {
 };
 
 type JWTConfig = {
+  defaultDuration: number;
+  refreshDuration: number;
   secret: string;
+  issuer: string;
 };
 
 type Config = {
@@ -32,27 +36,22 @@ function envOrThrow(key: string) {
   return value;
 }
 
-const migrationConfig: MigrationConfig = {
-  migrationsFolder: "./src/db/migrations",
-};
-
-const api: APIConfig = {
-  fileserverHits: 0,
-  port: parseInt(envOrThrow("PORT")),
-  platform: envOrThrow("PLATFORM"),
-};
-
-const db: DBConfig = {
-  url: envOrThrow("DB_URL"),
-  migrationConfig,
-};
-
-const jwt: JWTConfig = {
-  secret: envOrThrow("JWT_SECRET"),
-};
-
 export const config: Config = {
-  api,
-  db,
-  jwt,
+  api: {
+    fileserverHits: 0,
+    port: parseInt(envOrThrow("PORT")),
+    platform: envOrThrow("PLATFORM"),
+  },
+  db: {
+    url: envOrThrow("DB_URL"),
+    migrationConfig: {
+      migrationsFolder: "./src/db/migrations",
+    },
+  },
+  jwt: {
+    defaultDuration: 60 * 60, // 1h in seconds
+    refreshDuration: 60 * 24 * 60 * 60 * 1000, // 60 days in milliseconds
+    secret: envOrThrow("JWT_SECRET"),
+    issuer: "chirpy",
+  },
 };
