@@ -1,5 +1,4 @@
 import { pgTable, timestamp, varchar, uuid, text } from "drizzle-orm/pg-core";
-import { time } from "node:console";
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -42,3 +41,4 @@ export const refreshTokens = pgTable("refresh_tokens", {
 export type NewUser = typeof users.$inferInsert;
 export type NewChirp = typeof chirps.$inferInsert;
 export type NewRefreshToken = typeof refreshTokens.$inferInsert;
+export type RefreshTokenDb = typeof refreshTokens.$inferSelect;

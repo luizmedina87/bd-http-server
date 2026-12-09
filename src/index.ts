@@ -13,7 +13,7 @@ import { handlerReadiness } from "./api/readiness.js";
 import { handlerMetrics } from "./api/metrics.js";
 import { handlerReset } from "./api/reset.js";
 import { handlerCreateUser } from "./api/user.js";
-import { handlerLogin } from "./api/auth.js";
+import { handlerLogin, handlerRefresh, handlerRevoke } from "./api/auth.js";
 import { handlerCreateChirp, handlerRetrieveAllChirps } from "./api/chirps.js";
 import { handlerRetrieveChirps } from "./api/chirps.js";
 
@@ -36,6 +36,8 @@ app.get("/api/chirps/:chirpId", handlerRetrieveChirps);
 app.post("/api/chirps", handlerCreateChirp);
 app.post("/api/users", handlerCreateUser);
 app.post("/api/login", handlerLogin);
+app.post("/api/refresh", handlerRefresh);
+app.post("/api/revoke", handlerRevoke);
 
 app.use(middlewareError);
 

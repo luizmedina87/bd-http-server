@@ -1,12 +1,22 @@
 import { BadRequestError, UserNotAuthenticatedError } from "./error.js";
 import type { Request, Response } from "express";
 
-import { respondWithJSON } from "./json.js";
+import { respondWithError, respondWithJSON } from "./json.js";
 import { retrieveUser } from "../db/queries/users.js";
-import { checkPasswordHash, makeJWT, makeRefreshToken } from "../auth.js";
+import {
+  checkPasswordHash,
+  getBearerToken,
+  makeJWT,
+  makeRefreshToken,
+} from "../auth.js";
 import { config } from "../config.js";
-import { saveRefreshToken } from "../db/queries/refresh.js";
+import {
+  getRefreshTokenData,
+  revokeToken,
+  saveRefreshToken,
+} from "../db/queries/refresh.js";
 import { UserResponse } from "./user.js";
+import { RefreshTokenDb } from "../db/schema.js";
 
 type LoginResponse = UserResponse & {
   token: string;
@@ -58,4 +68,55 @@ export async function handlerLogin(req: Request, res: Response) {
     token: accessToken,
     refreshToken: refreshToken,
   } satisfies LoginResponse);
+}
+
+function validateRefreshToken(tokenData: RefreshTokenDb, res: Response) {
+  if (!tokenData) {
+    throw new UserNotAuthenticatedError("invalid refresh token");
+  }
+
+  const isTokenExpired = tokenData.expiresAt <= new Date();
+  if (isTokenExpired) {
+    throw new UserNotAuthenticatedError("expired refresh token");
+  }
+
+  if (tokenData.revokedAt) {
+    throw new UserNotAuthenticatedError("revoked refresh token");
+  }
+}
+
+export async function handlerRefresh(req: Request, res: Response) {
+  const refreshToken = getBearerToken(req);
+  const refreshTokenData = await getRefreshTokenData(refreshToken);
+
+  validateRefreshToken(refreshTokenData, res);
+
+  const userId = refreshTokenData.userId;
+  const accessToken = makeJWT(
+    userId,
+    config.jwt.defaultDuration,
+    config.jwt.secret,
+  );
+
+  type response = {
+    token: string;
+  }
+
+  respondWithJSON(res, 200, {
+    token: accessToken,
+  } satisfies response);
+}
+
+export async function handlerRevoke(req: Request, res: Response) {
+  const refreshToken = getBearerToken(req);
+  const refreshTokenData = await getRefreshTokenData(refreshToken);
+
+  validateRefreshToken(refreshTokenData, res);
+
+  const isRevoked = await revokeToken(refreshToken);
+  if (!isRevoked) {
+    throw new Error("something went wrong on our end");
+  }
+
+  res.sendStatus(204);
 }
