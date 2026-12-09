@@ -89,7 +89,7 @@ export function extractBearerToken(authorization: string | undefined): string {
 export function getBearerToken(req: Request): string {
   const authorization = req.get("Authorization");
   if (!authorization) {
-    throw new BadRequestError("Missing authorization token");
+    throw new UserNotAuthenticatedError("malformed authorization");
   }
   return extractBearerToken(authorization);
 }
