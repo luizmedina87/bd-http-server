@@ -14,7 +14,7 @@ import { handlerMetrics } from "./api/metrics.js";
 import { handlerReset } from "./api/reset.js";
 import { handlerCreateUser, handlerUpdateUser } from "./api/user.js";
 import { handlerLogin, handlerRefresh, handlerRevoke } from "./api/auth.js";
-import { handlerCreateChirp, handlerRetrieveAllChirps } from "./api/chirps.js";
+import { handlerCreateChirp, handlerRetrieveAllChirps, handlerDeleteChirp } from "./api/chirps.js";
 import { handlerRetrieveChirps } from "./api/chirps.js";
 
 const migrationClient = postgres(config.db.url, { max: 1 });
@@ -41,6 +41,8 @@ app.post("/api/refresh", handlerRefresh);
 app.post("/api/revoke", handlerRevoke);
 
 app.put("/api/users", handlerUpdateUser);
+
+app.delete("/api/chirps/:chirpId", handlerDeleteChirp);
 
 app.use(middlewareError);
 

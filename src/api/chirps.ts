@@ -1,11 +1,12 @@
 import type { Request, Response } from "express";
 import { respondWithError, respondWithJSON } from "./json.js";
-import { BadRequestError } from "./error.js";
+import { BadRequestError, NotFoundError, UserForbiddenError } from "./error.js";
 
 import {
   createChirp,
   retrieveChirps,
   retrieveAllChirps,
+  deleteChirp,
 } from "../db/queries/chirps.js";
 import { getBearerToken, validateJWT } from "../auth.js";
 import { config } from "../config.js";
@@ -58,4 +59,30 @@ export async function handlerRetrieveChirps(req: Request, res: Response) {
     respondWithError(res, 404, `Chirp with chirpId: ${chirpId} not found`);
   }
   respondWithJSON(res, 200, chirps);
+}
+
+export async function handlerDeleteChirp(req: Request, res: Response) {
+  const chirpId = req.params.chirpId;
+  const jwt = getBearerToken(req);
+  const userId = validateJWT(jwt, config.jwt.secret);
+
+  if (typeof chirpId !== "string") {
+    throw new BadRequestError("invalid chirp id");
+  }
+
+  const chirp = await retrieveChirps(chirpId);
+  if (!chirp) {
+    throw new NotFoundError("chirp not found");
+  }
+
+  if (chirp.userId !== userId) {
+    throw new UserForbiddenError("forbidden operation");
+  }
+
+  const isDeleted = await deleteChirp(chirpId);
+  if (!isDeleted) {
+    throw new Error("something went wrong on our end");
+  }
+
+  res.sendStatus(204);
 }
