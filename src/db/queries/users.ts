@@ -20,13 +20,25 @@ export async function retrieveUser(email: string) {
   return result;
 }
 
-export async function updateUser(id: string, email: string, hashedPassword: string) {
+export async function updateUser(
+  id: string,
+  email: string,
+  hashedPassword: string,
+) {
   const [result] = await db
     .update(users)
-    .set({hashedPassword: hashedPassword,
-      email: email
-    })
+    .set({ hashedPassword: hashedPassword, email: email })
     .where(eq(users.id, id))
+    .returning();
+
+  return result;
+}
+
+export async function upgradeUserToChirpyRed(userId: string) {
+  const [result] = await db
+    .update(users)
+    .set({ isChirpyRed: true })
+    .where(eq(users.id, userId))
     .returning();
 
   return result;

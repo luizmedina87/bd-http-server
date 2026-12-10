@@ -28,12 +28,9 @@ export async function handlerCreateUser(req: Request, res: Response) {
     throw new Error("Could not create user");
   }
 
-  respondWithJSON(res, 201, {
-    id: user.id,
-    email: user.email,
-    createdAt: user.createdAt,
-    updatedAt: user.updatedAt,
-  } satisfies UserResponse);
+  const { hashedPassword: _, ...publicUser } = user;
+
+  respondWithJSON(res, 201, publicUser satisfies UserResponse);
 }
 
 export async function handlerUpdateUser(req: Request, res: Response) {

@@ -60,11 +60,10 @@ export async function handlerLogin(req: Request, res: Response) {
     throw new UserNotAuthenticatedError("could not save refresh token");
   }
 
+  const {hashedPassword: _, ...publicUser} = user;
+
   respondWithJSON(res, 200, {
-    id: user.id,
-    createdAt: user.createdAt,
-    updatedAt: user.updatedAt,
-    email: user.email,
+    ...publicUser,
     token: accessToken,
     refreshToken: refreshToken,
   } satisfies LoginResponse);
