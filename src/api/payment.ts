@@ -1,5 +1,4 @@
 import type { Request, Response } from "express";
-import { BadRequestError, NotFoundError } from "./error.js";
 import { upgradeUserToChirpyRed } from "../db/queries/users.js";
 
 export async function handlerUpgradeUser(req: Request, res: Response) {
