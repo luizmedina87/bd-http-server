@@ -1,6 +1,4 @@
 import type { MigrationConfig } from "drizzle-orm/migrator";
-import { env } from "process";
-import { chirps } from "./db/schema.js";
 
 type APIConfig = {
   fileserverHits: number;
