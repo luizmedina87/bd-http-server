@@ -18,9 +18,9 @@ import {
   handlerCreateChirp,
   handlerRetrieveAllChirps,
   handlerDeleteChirp,
+  handlerRetrieveChirps,
 } from "./api/chirps.js";
-import { handlerRetrieveChirps } from "./api/chirps.js";
-import { handlerUpgradeUser} from "./api/payment.js";
+import { handlerUpgradeUser } from "./api/payment.js";
 
 const migrationClient = postgres(config.db.url, { max: 1 });
 await migrate(drizzle(migrationClient), config.db.migrationConfig);
