@@ -66,7 +66,12 @@ export function validateJWT(tokenString: string, secret: string) {
   return decoded.sub;
 }
 
-export function extractBearerToken(authorization: string | undefined): string {
+type AuthorizationType = "Bearer" | "ApiKey";
+
+export function extractAuthorization(
+  authorization: string | undefined,
+  authType: AuthorizationType,
+): string {
   if (!authorization) {
     throw new BadRequestError("Missing authorization token");
   }
@@ -79,21 +84,29 @@ export function extractBearerToken(authorization: string | undefined): string {
 
   const parsedAuth = trimmedAuth.split(" ");
 
-  if (parsedAuth.length !== 2 || parsedAuth[0] !== "Bearer") {
+  if (parsedAuth.length < 2 || parsedAuth[0] !== authType) {
     throw new BadRequestError("Invalid authorization request format");
   }
 
   return parsedAuth[1];
 }
 
-export function getBearerToken(req: Request): string {
+function getAuthorization(req: Request, authType: AuthorizationType): string {
   const authorization = req.get("Authorization");
   if (!authorization) {
     throw new UserNotAuthenticatedError("malformed authorization");
   }
-  return extractBearerToken(authorization);
+  return extractAuthorization(authorization, authType);
 }
 
 export async function makeRefreshToken() {
   return randomBytes(32).toString("hex");
+}
+
+export function getBearerToken(req: Request) {
+  return getAuthorization(req, "Bearer");
+}
+
+export function getApiKey(req: Request) {
+  return getAuthorization(req, "ApiKey");
 }

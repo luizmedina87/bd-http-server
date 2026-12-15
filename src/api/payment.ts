@@ -1,5 +1,7 @@
 import type { Request, Response } from "express";
 import { upgradeUserToChirpyRed } from "../db/queries/users.js";
+import { getApiKey } from "../auth.js";
+import { config } from "../config.js";
 
 export async function handlerUpgradeUser(req: Request, res: Response) {
   type parameters = {
@@ -23,6 +25,11 @@ export async function handlerUpgradeUser(req: Request, res: Response) {
 
   if (!params?.data?.userId) {
     res.sendStatus(400);
+    return;
+  }
+
+  if (getApiKey(req) !== config.api.polkaKey) {
+    res.sendStatus(401);
     return;
   }
 

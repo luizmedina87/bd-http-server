@@ -4,7 +4,7 @@ import {
   hashPassword,
   makeJWT,
   validateJWT,
-  extractBearerToken,
+  extractAuthorization,
 } from "./auth.js";
 
 describe("Password Hashing", () => {
@@ -62,19 +62,37 @@ describe("JWT", () => {
 describe("Bearer token extraction", () => {
   it("should reject undefined arguments", () => {
     const authorization = undefined;
-    const undefinedCall = () => extractBearerToken(authorization);
+    const undefinedCall = () => extractAuthorization(authorization, "Bearer");
     expect(undefinedCall).toThrow();
   });
 
   it("should reject blank arguments", () => {
     const authorization = "";
-    const blackCall = () => extractBearerToken(authorization);
-    expect(blackCall).toThrow();
+    const blankCall = () => extractAuthorization(authorization, "Bearer");
+    expect(blankCall).toThrow();
   });
 
-  it("should contain the token", () => {
+  it("should contain the Bearer token", () => {
     const authorization = "  Bearer TOKEN_STRING  ";
-    const token = extractBearerToken(authorization);
+    const token = extractAuthorization(authorization, "Bearer");
     expect(token).toBe("TOKEN_STRING");
+  });
+
+  it("should contain the API Key", () => {
+    const authorization = "  ApiKey THE_KEY_HERE  ";
+    const token = extractAuthorization(authorization, "ApiKey");
+    expect(token).toBe("THE_KEY_HERE");
+  });
+
+  it("should not return ApiKey if the auth is Bearer", () => {
+    const authorization = "  Bearer TOKEN_STRING  ";
+    const wrongCall = () => extractAuthorization(authorization, "ApiKey");
+    expect(wrongCall).toThrow();
+  });
+
+  it("should not return Bearer if the auth is ApiKey", () => {
+    const authorization = "  ApiKey THE_KEY_HERE  ";
+    const wrongCall = () => extractAuthorization(authorization, "Bearer");
+    expect(wrongCall).toThrow();
   });
 });
