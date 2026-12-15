@@ -47,7 +47,14 @@ export async function handlerRetrieveAllChirps(req: Request, res: Response) {
   if (typeof authorIdQuery === "string") {
     authorId = authorIdQuery;
   }
-  const chirps = await retrieveAllChirps(authorId);
+
+  let sort = "";
+  const sortQuery = req.query.sort;
+  if (typeof sortQuery === "string") {
+    sort = sortQuery;
+  }
+  
+  const chirps = await retrieveAllChirps(authorId, sort);
   respondWithJSON(res, 200, chirps);
 }
 
